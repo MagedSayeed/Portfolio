@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  images: { formats: ["image/avif", "image/webp"], qualities: [75, 85] },
+  // Vercel's image optimizer is off on purpose: the free plan has a monthly
+  // limit. Files in /public are served as they are, so keep them small.
+  images: { unoptimized: true },
 };
 
 export default nextConfig;
