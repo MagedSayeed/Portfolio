@@ -1,0 +1,65 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import type { Project, Screens } from "@/data/projects";
+import styles from "./work.module.css";
+
+type Language = "en" | "ar";
+
+const languages: { id: Language; label: string }[] = [
+  { id: "en", label: "English" },
+  { id: "ar", label: "العربية" },
+];
+
+/** Real screenshots of a project. Bilingual projects can be seen in both languages. */
+export function ProjectScreens({ project }: { project: Project }) {
+  const [language, setLanguage] = useState<Language>("en");
+  const { screens, arabicScreens } = project;
+  const views: { id: Language; screens: Screens }[] = [
+    { id: "en", screens },
+    ...(arabicScreens ? [{ id: "ar" as const, screens: arabicScreens }] : []),
+  ];
+
+  // Both languages stay on the page, so that switching is instant.
+  return (
+    <div className={styles.shots} data-single={arabicScreens ? undefined : ""}>
+      <div data-screen className={styles.screen}>
+        {views.map((view) => (
+          <Image
+            key={view.id}
+            src={view.screens.desktop}
+            alt={view.screens.desktopAlt}
+            fill
+            sizes="(max-width: 820px) 100vw, 60vw"
+            hidden={view.id !== language}
+          />
+        ))}
+      </div>
+
+      {arabicScreens && (
+        <div className={styles.languages} role="group" aria-label="Store language shown">
+          {languages.map(({ id, label }) => (
+            <button key={id} type="button" lang={id} aria-pressed={id === language} onClick={() => setLanguage(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {views.map((view) => (
+        <Image
+          key={view.id}
+          data-phone
+          src={view.screens.phone}
+          alt={view.screens.phoneAlt}
+          width={780}
+          height={1688}
+          sizes="(max-width: 820px) 24vw, 14vw"
+          hidden={view.id !== language}
+          className={styles.phone}
+        />
+      ))}
+    </div>
+  );
+}
