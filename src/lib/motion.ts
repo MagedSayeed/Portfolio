@@ -10,9 +10,6 @@ export const media = {
   phone: "(max-width: 820px) and (prefers-reduced-motion: no-preference)",
 } as const;
 
-/** How long, in seconds, a scene takes to catch up with the scroll position. */
-export const scrub = 0.45;
-
 export const clamp = gsap.utils.clamp;
 export const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
 

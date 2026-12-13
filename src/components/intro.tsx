@@ -2,73 +2,80 @@
 
 import { Download } from "lucide-react";
 import Image from "next/image";
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { about, site } from "@/data/site";
-import { clamp, gsap, media, scrub, smooth, useGSAP } from "@/lib/motion";
+import { clamp, gsap, media, smooth, useGSAP } from "@/lib/motion";
+import { scrollScene, screensFrom } from "@/lib/scroll-scene";
 import styles from "./intro.module.css";
 
 const restingLight = { x: 50, y: 36 };
+/** How much of the remaining distance the light covers in each 1/60 of a second. */
+const lightGlide = 0.09;
 
 /** The hero and "About me": one portrait, one scroll timeline. Scrolling back reverses it. */
 export function Intro() {
   const section = useRef<HTMLElement>(null);
   const photo = useRef<HTMLDivElement>(null);
   const lit = useRef<HTMLImageElement>(null);
+  const target = useRef(restingLight);
 
   useGSAP(
     () => {
       gsap.matchMedia().add(media.wide, () => {
-        const find = gsap.utils.selector(section);
+        const root = section.current;
+        if (!root) return;
+        const find = gsap.utils.selector(root);
 
-        gsap
-          .timeline({
-            defaults: { ease: smooth },
-            scrollTrigger: {
-              trigger: section.current,
-              start: "top top",
-              end: () => `+=${window.innerHeight * 1.8}`,
-              scrub,
-              invalidateOnRefresh: true,
-            },
-          })
-          .to(find("[data-first]"), { x: "-60vw", duration: 0.48 }, 0.04)
-          .to(find("[data-last]"), { x: "60vw", duration: 0.48 }, 0.04)
-          .to(photo.current, { x: "-27vw", scale: 0.86, duration: 0.48 }, 0.04)
-          .to(find("[data-action]"), { autoAlpha: 0, duration: 0.17 }, 0.03)
+        const timeline = gsap
+          .timeline({ paused: true, defaults: { ease: smooth } })
+          .fromTo(find("[data-first]"), { x: "0vw" }, { x: "-60vw", duration: 0.48 }, 0.04)
+          .fromTo(find("[data-last]"), { x: "0vw" }, { x: "60vw", duration: 0.48 }, 0.04)
+          .fromTo(photo.current, { x: "0vw", scale: 1 }, { x: "-27vw", scale: 0.86, duration: 0.48 }, 0.04)
+          .fromTo(find("[data-action]"), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.17 }, 0.03)
           .fromTo(find("[data-about]"), { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.36)
           .fromTo(find("[data-about]"), { yPercent: -50, y: 60 }, { yPercent: -50, y: 0, duration: 0.24 }, 0.36)
           .fromTo(find("[data-word]"), { opacity: 0.2 }, { opacity: 1, duration: 0.1, stagger: 0.035 }, 0.46)
           .set({}, {}, 1);
-
         // The scene fades while Skills slides over it.
-        gsap.to(find("[data-scene]"), {
-          opacity: 0,
-          ease: smooth,
-          scrollTrigger: {
-            trigger: section.current,
-            start: () => `top+=${window.innerHeight * 2} top`,
-            end: () => `top+=${window.innerHeight * 2.8} top`,
-            scrub,
-            invalidateOnRefresh: true,
-          },
-        });
+        const fade = gsap.fromTo(find("[data-scene]"), { opacity: 1 }, { opacity: 0, ease: smooth, paused: true });
+
+        const cleanups = [
+          scrollScene(screensFrom(root, 0, 1.8), (progress) => timeline.progress(progress)),
+          scrollScene(screensFrom(root, 2, 2.8), (progress) => fade.progress(progress)),
+        ];
+        return () => cleanups.forEach((cleanup) => cleanup());
       });
     },
     { scope: section },
   );
 
-  const aimLight = (x: number, y: number) => {
-    gsap.to(lit.current, { "--mx": `${x}%`, "--my": `${y}%`, duration: 0.9, ease: "power3.out", overwrite: "auto" });
-  };
+  // The light glides after the mouse.
+  useEffect(() => {
+    const light = { ...restingLight };
+    const glide = (_time: number, elapsed: number) => {
+      const x = target.current.x - light.x;
+      const y = target.current.y - light.y;
+      if (Math.abs(x) + Math.abs(y) < 0.1) return;
+
+      const amount = 1 - Math.pow(1 - lightGlide, elapsed / (1000 / 60));
+      light.x += x * amount;
+      light.y += y * amount;
+      lit.current?.style.setProperty("--mx", `${light.x}%`);
+      lit.current?.style.setProperty("--my", `${light.y}%`);
+    };
+
+    gsap.ticker.add(glide);
+    return () => gsap.ticker.remove(glide);
+  }, []);
 
   const followPointer = (event: PointerEvent) => {
     if (!photo.current || event.pointerType === "touch" || !window.matchMedia(media.wide).matches) return;
 
     const box = photo.current.getBoundingClientRect();
-    aimLight(
-      clamp(18, 82, ((event.clientX - box.left) / box.width) * 100),
-      clamp(12, 78, ((event.clientY - box.top) / box.height) * 100),
-    );
+    target.current = {
+      x: clamp(18, 82, ((event.clientX - box.left) / box.width) * 100),
+      y: clamp(12, 78, ((event.clientY - box.top) / box.height) * 100),
+    };
   };
 
   return (
@@ -79,7 +86,9 @@ export function Intro() {
           <div
             className={styles.hero}
             onPointerMove={followPointer}
-            onPointerLeave={() => aimLight(restingLight.x, restingLight.y)}
+            onPointerLeave={() => {
+              target.current = restingLight;
+            }}
           >
             <div ref={photo} className={styles.photo}>
               <div className={styles.fade}>

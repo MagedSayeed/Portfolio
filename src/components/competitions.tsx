@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useRef } from "react";
 import { competitions } from "@/data/competitions";
 import { createJourney } from "@/lib/journey";
-import { gsap, media, scrub, smooth, useGSAP } from "@/lib/motion";
+import { gsap, media, smooth, useGSAP } from "@/lib/motion";
+import { scrollScene, screensFrom } from "@/lib/scroll-scene";
 import styles from "./competitions.module.css";
 
 export function Competitions() {
@@ -18,28 +19,34 @@ export function Competitions() {
 
       mm.add(media.wide, () => {
         const journey = createJourney(root);
-        const state = { enter: 0, travel: 0 };
-        const draw = () => journey.draw(state.enter, state.travel);
-        const refresh = () => {
-          journey.measure();
-          draw();
+        let enter = 0;
+        let travel = 0;
+
+        const cleanups = [
+          scrollScene(
+            () => {
+              // Also runs when the window changes size, so the line follows the new layout.
+              journey.measure();
+              return screensFrom(root, -0.85, 0)();
+            },
+            (progress) => {
+              enter = progress;
+              journey.draw(enter, travel);
+            },
+          ),
+          scrollScene(
+            () => ({ start: root.offsetTop, end: root.offsetTop + root.offsetHeight - window.innerHeight }),
+            (progress) => {
+              travel = progress;
+              journey.draw(enter, travel);
+            },
+          ),
+        ];
+
+        return () => {
+          cleanups.forEach((cleanup) => cleanup());
+          journey.reset();
         };
-
-        refresh();
-        gsap.to(state, {
-          enter: 1,
-          ease: "none",
-          onUpdate: draw,
-          scrollTrigger: { trigger: root, start: "top 85%", end: "top top", scrub, onRefresh: refresh },
-        });
-        gsap.to(state, {
-          travel: 1,
-          ease: "none",
-          onUpdate: draw,
-          scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub },
-        });
-
-        return journey.reset;
       });
 
       mm.add(media.phone, () => {
@@ -101,6 +108,9 @@ export function Competitions() {
                     alt={alt}
                     fill
                     sizes="(max-width: 820px) 100vw, 72vh"
+                    // Loads early, after the more urgent files, so it never pops in while scrolling.
+                    loading="eager"
+                    fetchPriority="low"
                     style={{ objectPosition: focus }}
                   />
                 </div>

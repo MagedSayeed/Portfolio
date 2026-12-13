@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { projects } from "@/data/projects";
 import { technologies } from "@/data/technologies";
-import { gsap, media, scrub, smooth, useGSAP } from "@/lib/motion";
+import { gsap, media, smooth, useGSAP } from "@/lib/motion";
+import { scrollScene, screensFrom } from "@/lib/scroll-scene";
 import { ProjectLogo } from "./project-logo";
 import { ProjectScreens } from "./project-screens";
 import { TechnologyIcon } from "./technology-icon";
@@ -18,13 +19,13 @@ export function Work() {
   useGSAP(
     () => {
       gsap.matchMedia().add(media.wide, () => {
-        gsap
-          .timeline({
-            defaults: { ease: smooth, duration: 1 },
-            scrollTrigger: { trigger: section.current, start: "top 80%", end: "top top", scrub },
-          })
-          .from("[data-screen]", { y: 70, scale: 0.88 }, 0)
-          .from("[data-phone]", { y: 190 }, 0);
+        if (!section.current) return;
+        const entrance = gsap
+          .timeline({ paused: true, defaults: { ease: smooth, duration: 1 } })
+          .fromTo("[data-screen]", { y: 70, scale: 0.88 }, { y: 0, scale: 1 }, 0)
+          .fromTo("[data-phone]", { y: 190 }, { y: 0 }, 0);
+
+        return scrollScene(screensFrom(section.current, -0.8, 0), (progress) => entrance.progress(progress));
       });
     },
     { scope: section },

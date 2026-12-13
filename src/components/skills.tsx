@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import { skillGroups } from "@/data/skills";
 import { technologies } from "@/data/technologies";
-import { gsap, media, scrub, smooth, useGSAP } from "@/lib/motion";
+import { gsap, media, smooth, useGSAP } from "@/lib/motion";
+import { scrollScene, screensFrom } from "@/lib/scroll-scene";
 import { TechnologyIcon } from "./technology-icon";
 
 /** Each skill lights up in its real colours while scrolling. `--on` goes from 0 (dim) to 1 (lit). */
@@ -16,23 +17,14 @@ export function Skills() {
       const mm = gsap.matchMedia();
 
       mm.add(media.wide, () => {
-        gsap.fromTo(
+        if (!section.current) return;
+        const lights = gsap.fromTo(
           skills,
           { "--on": 0 },
-          {
-            "--on": 1,
-            ease: smooth,
-            duration: 3,
-            stagger: 1,
-            scrollTrigger: {
-              trigger: section.current,
-              start: "top 28%",
-              end: () => `top+=${window.innerHeight} top`,
-              scrub,
-              invalidateOnRefresh: true,
-            },
-          },
+          { "--on": 1, ease: smooth, duration: 3, stagger: 1, paused: true },
         );
+
+        return scrollScene(screensFrom(section.current, -0.28, 1), (progress) => lights.progress(progress));
       });
 
       mm.add(media.phone, () => {
