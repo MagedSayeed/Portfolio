@@ -21,7 +21,7 @@ export function ProjectScreens({ project }: { project: Project }) {
     ...(arabicScreens ? [{ id: "ar" as const, screens: arabicScreens }] : []),
   ];
 
-  // Both languages stay on the page, so that switching is instant.
+  // Both languages load with the section (invisible, not hidden), so that switching is instant.
   return (
     <div className={styles.shots} data-single={arabicScreens ? undefined : ""}>
       <div data-screen className={styles.screen}>
@@ -32,7 +32,7 @@ export function ProjectScreens({ project }: { project: Project }) {
             alt={view.screens.desktopAlt}
             fill
             sizes="(max-width: 820px) 100vw, 60vw"
-            hidden={view.id !== language}
+            className={view.id === language ? undefined : "invisible"}
           />
         ))}
       </div>
@@ -56,8 +56,7 @@ export function ProjectScreens({ project }: { project: Project }) {
           width={780}
           height={1688}
           sizes="(max-width: 820px) 24vw, 14vw"
-          hidden={view.id !== language}
-          className={styles.phone}
+          className={`${styles.phone} ${view.id === language ? "" : "invisible"}`}
         />
       ))}
     </div>
