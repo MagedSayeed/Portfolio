@@ -2,7 +2,7 @@
 
 import { Download } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef } from "react";
 import { about, site } from "@/data/site";
 import { clamp, gsap, media, smooth, useGSAP } from "@/lib/motion";
 import { scrollScene, screensFrom } from "@/lib/scroll-scene";
@@ -68,28 +68,38 @@ export function Intro() {
     return () => gsap.ticker.remove(glide);
   }, []);
 
-  const followPointer = (event: PointerEvent) => {
-    if (!photo.current || event.pointerType === "touch" || !window.matchMedia(media.wide).matches) return;
+  // Listens on the window: the menu and the hidden About text lie over parts of the portrait.
+  useEffect(() => {
+    const wide = window.matchMedia(media.wide);
 
-    const box = photo.current.getBoundingClientRect();
-    target.current = {
-      x: clamp(18, 82, ((event.clientX - box.left) / box.width) * 100),
-      y: clamp(12, 78, ((event.clientY - box.top) / box.height) * 100),
+    const rest = () => {
+      target.current = restingLight;
     };
-  };
+    const followPointer = (event: PointerEvent) => {
+      if (!section.current || !photo.current || event.pointerType === "touch" || !wide.matches) return;
+      if (event.clientY > section.current.getBoundingClientRect().bottom) return rest();
+
+      const box = photo.current.getBoundingClientRect();
+      target.current = {
+        x: clamp(18, 82, ((event.clientX - box.left) / box.width) * 100),
+        y: clamp(12, 78, ((event.clientY - box.top) / box.height) * 100),
+      };
+    };
+
+    window.addEventListener("pointermove", followPointer, { passive: true });
+    document.documentElement.addEventListener("pointerleave", rest);
+    return () => {
+      window.removeEventListener("pointermove", followPointer);
+      document.documentElement.removeEventListener("pointerleave", rest);
+    };
+  }, []);
 
   return (
     <section ref={section} className={styles.intro}>
       <span id="about" className={styles.anchor} />
       <div className={styles.stage}>
         <div data-scene className={styles.scene}>
-          <div
-            className={styles.hero}
-            onPointerMove={followPointer}
-            onPointerLeave={() => {
-              target.current = restingLight;
-            }}
-          >
+          <div className={styles.hero}>
             <div ref={photo} className={styles.photo}>
               <div className={styles.fade}>
                 <Image src="/images/maged.webp" alt="" fill preload quality={85} sizes="(max-width: 820px) 128vw, 112vh" className={styles.dim} />
