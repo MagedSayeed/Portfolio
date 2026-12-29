@@ -1,9 +1,12 @@
 import type { TechnologyId } from "./technologies";
 
+/** The same groups and order as "Technical Skills" in the CV. */
 export const skillGroups: { title: string; skills: TechnologyId[] }[] = [
-  { title: "Languages", skills: ["javascript", "typescript", "html5", "css", "cplusplus", "python"] },
-  { title: "Front-end", skills: ["react", "nextdotjs", "redux", "reactrouter"] },
-  { title: "Styling", skills: ["tailwindcss", "sass", "bootstrap", "mui", "shadcnui"] },
-  { title: "Back-end", skills: ["nodedotjs", "supabase", "postgresql"] },
-  { title: "Tools", skills: ["git", "github", "vercel", "cloudflare"] },
+  { title: "Languages", skills: ["cplusplus", "javascript", "typescript", "sql"] },
+  { title: "Front-end", skills: ["html5", "css", "nextdotjs", "react", "redux", "reactrouter"] },
+  { title: "Styling", skills: ["tailwindcss", "mui", "bootstrap", "shadcnui"] },
+  {
+    title: "Back-end & Tools",
+    skills: ["nodedotjs", "express", "restapi", "postgresql", "supabase", "nodemailer", "git", "github"],
+  },
 ];
