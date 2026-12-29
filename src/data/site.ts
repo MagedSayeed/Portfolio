@@ -6,7 +6,7 @@ export const site = {
   phone: { label: "+20 115 599 1667", href: "tel:+201155991667" },
   linkedIn: { label: "magedsayed01", href: "https://linkedin.com/in/magedsayed01" },
   gitHub: { label: "MagedSayeed", href: "https://github.com/MagedSayeed" },
-  resume: "/Maged-Sayed-Resume.pdf",
+  resume: "/Maged_Sayed_CV.pdf",
   // Web3Forms access keys are public by design: they can only send messages to the inbox they belong to.
   formKey: "9d183c4f-9064-405d-9598-2e993d99ff39",
 } as const;
